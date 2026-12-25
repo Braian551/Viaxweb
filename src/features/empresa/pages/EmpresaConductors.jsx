@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { FiCheck, FiX, FiUsers, FiClock, FiMail, FiRefreshCw, FiEdit2, FiChevronDown, FiFileText, FiUser } from 'react-icons/fi';
+import { FiCheck, FiX, FiUsers, FiClock, FiMail, FiRefreshCw, FiEdit2, FiFileText, FiUser, FiRotateCcw, FiMessageSquare } from 'react-icons/fi';
 import './EmpresaConductors.css';
+import EmpresaConductorDialog from './EmpresaConductorDialog';
 import { useAuth } from '../../auth/context/AuthContext';
 import { actualizarDatosConductor, getSolicitudesVinculacion, gestionarSolicitud } from '../services/empresaService';
 import PageHeader from '../../shared/components/PageHeader';
@@ -9,31 +10,12 @@ import ProfileAvatar from '../../shared/components/ProfileAvatar';
 import StatusBadge from '../../shared/components/StatusBadge';
 import EmptyState from '../../shared/components/EmptyState';
 import { ShimmerCardGrid } from '../../shared/components/ShimmerLoader';
-import { getR2ImageUrl } from '../../../utils/r2Images';
 
 const STATUS_FILTERS = [
     { value: '', label: 'Todas', icon: <FiUsers /> },
     { value: 'pendiente', label: 'Pendientes', icon: <FiClock /> },
     { value: 'aprobada', label: 'Aprobadas', icon: <FiCheck /> },
     { value: 'rechazada', label: 'Rechazadas', icon: <FiX /> },
-];
-
-const EDITABLE_FIELDS = [
-    ['licencia_conduccion', 'Número de licencia'],
-    ['licencia_expedicion', 'Expedición de licencia', 'date'],
-    ['licencia_vencimiento', 'Vencimiento de licencia', 'date'],
-    ['licencia_categoria', 'Categoría de licencia'],
-    ['vehiculo_tipo', 'Tipo de vehículo', 'select'],
-    ['vehiculo_marca', 'Marca'],
-    ['vehiculo_modelo', 'Modelo'],
-    ['vehiculo_anio', 'Año', 'number'],
-    ['vehiculo_color', 'Color'],
-    ['vehiculo_placa', 'Placa'],
-    ['soat_numero', 'Número de SOAT'],
-    ['soat_vencimiento', 'Vencimiento de SOAT', 'date'],
-    ['tecnomecanica_numero', 'Número de tecnomecánica'],
-    ['tecnomecanica_vencimiento', 'Vencimiento de tecnomecánica', 'date'],
-    ['tarjeta_propiedad_numero', 'Número de tarjeta de propiedad'],
 ];
 
 const EmpresaConductors = () => {
@@ -43,7 +25,7 @@ const EmpresaConductors = () => {
     const [actionLoading, setActionLoading] = useState(null);
     const [filtro, setFiltro] = useState('');
     const [notesByConductor, setNotesByConductor] = useState({});
-    const [editing, setEditing] = useState(null);
+    const [dialog, setDialog] = useState(null);
     const [draft, setDraft] = useState({});
 
     const empresaId = user?.empresa_id || user?.id;
@@ -80,13 +62,18 @@ const EmpresaConductors = () => {
         setNotesByConductor((prev) => ({ ...prev, [conductorId]: updated }));
     };
 
+    const openDialog = (conductor, mode) => {
+        if (mode === 'editar') setDraft({ ...conductor.campos_editables });
+        setDialog({ conductor, mode });
+    };
+
     const saveDriverData = async (event, conductor) => {
         event.preventDefault();
         const changes = Object.fromEntries(Object.entries(draft).filter(
             ([field, value]) => String(value).trim() !== String(conductor.campos_editables[field] ?? '').trim()
         ));
         if (!Object.keys(changes).length) {
-            setEditing(null);
+            setDialog(null);
             return;
         }
         if (Object.values(changes).some(value => !String(value).trim())) {
@@ -97,7 +84,7 @@ const EmpresaConductors = () => {
         const res = await actualizarDatosConductor(empresaId, conductor.conductor_id, changes);
         alert(res.message || (res.success ? 'Datos actualizados' : 'No se pudieron guardar los datos'));
         if (res.success) {
-            setEditing(null);
+            setDialog(null);
             await fetchData();
         }
         setActionLoading(null);
@@ -157,33 +144,6 @@ const EmpresaConductors = () => {
                                 </div>
                             </div>
 
-                            {s.esta_vinculado && (editing === s.conductor_id ? (
-                                <form onSubmit={(event) => saveDriverData(event, s)} className="empresa-conductors__form">
-                                    <p>Los cambios requieren una nueva revisión del perfil.</p>
-                                    <div style={{ display: 'grid', gap: 10 }}>
-                                        {EDITABLE_FIELDS.map(([field, label, type = 'text']) => (
-                                            <label key={field} style={{ display: 'grid', gap: 4 }}>
-                                                {label}
-                                                {type === 'select' ? (
-                                                    <select className="v-input" value={draft[field] ?? ''} onChange={event => setDraft({ ...draft, [field]: event.target.value })}>
-                                                        <option value="">Selecciona un tipo</option>
-                                                        {['moto', 'mototaxi', 'taxi', 'auto'].map(value => <option key={value} value={value}>{value}</option>)}
-                                                    </select>
-                                                ) : (
-                                                    <input className="v-input" type={type} value={draft[field] ?? ''} onChange={event => setDraft({ ...draft, [field]: event.target.value })} />
-                                                )}
-                                            </label>
-                                        ))}
-                                    </div>
-                                    <div className="empresa-conductors__actions">
-                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--secondary" onClick={() => setEditing(null)}>Cancelar</button>
-                                        <button type="submit" className="empresa-conductors__button empresa-conductors__button--primary" disabled={actionLoading === s.conductor_id}>
-                                            <FiCheck aria-hidden="true" /> Guardar datos
-                                        </button>
-                                    </div>
-                                </form>
-                            ) : null)}
-
                             <div className="empresa-conductors__meta">
                                 Solicitado: {s.fecha_solicitud ? new Date(s.fecha_solicitud).toLocaleDateString() : '—'}
                             </div>
@@ -206,28 +166,6 @@ const EmpresaConductors = () => {
                                 {s.faltantes.length > 0 && <div><strong>Faltan:</strong> {s.faltantes.join(', ')}</div>}
                                 {s.vencidos.length > 0 && <div><strong>Vencidos:</strong> {s.vencidos.join(', ')}</div>}
                                 {s.motivo_rechazo && s.estado_operativo !== 'aprobado' && <div><strong>Motivo:</strong> {s.motivo_rechazo}</div>}
-                                {s.datos.length > 0 && (
-                                    <details className="empresa-conductors__details">
-                                        <summary><FiUser aria-hidden="true" /> Consultar datos del conductor <FiChevronDown className="empresa-conductors__chevron" aria-hidden="true" /></summary>
-                                        <dl className="empresa-conductors__data">
-                                            {s.datos.map(([label, value]) => (
-                                                <React.Fragment key={label}>
-                                                    <dt>{label}</dt><dd style={{ margin: 0 }}>{value}</dd>
-                                                </React.Fragment>
-                                            ))}
-                                        </dl>
-                                    </details>
-                                )}
-                                {s.documentos.length > 0 && (
-                                    <details className="empresa-conductors__details">
-                                        <summary><FiFileText aria-hidden="true" /> Consultar archivos <FiChevronDown className="empresa-conductors__chevron" aria-hidden="true" /></summary>
-                                        <div className="empresa-conductors__files">
-                                            {s.documentos.map(([label, url]) => (
-                                                <a key={label} href={getR2ImageUrl(url)} target="_blank" rel="noreferrer">{label}</a>
-                                            ))}
-                                        </div>
-                                    </details>
-                                )}
                             </div>
 
                             {!s.perfil_completo && (
@@ -237,58 +175,80 @@ const EmpresaConductors = () => {
                                 <p className="empresa-conductors__hint">Completa los datos y documentos antes de aprobar.</p>
                             )}
 
-                            <div className="empresa-conductors__actions">
-                                {s.esta_vinculado && editing !== s.conductor_id && (
-                                    <button type="button" className="empresa-conductors__button empresa-conductors__button--secondary"
-                                        onClick={() => {
-                                            setDraft({ ...s.campos_editables });
-                                            setEditing(s.conductor_id);
-                                        }}>
-                                        <FiEdit2 aria-hidden="true" /> Editar datos
+                            <div className="empresa-conductors__actions" role="group" aria-label="Acciones del conductor">
+                                <div className="empresa-conductors__action-group">
+                                    <button type="button" className="empresa-conductors__icon-button" aria-label="Consultar datos del conductor"
+                                        onClick={() => openDialog(s, 'datos')}>
+                                        <FiUser aria-hidden="true" />
                                     </button>
-                                )}
-                                {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
-                                    <button type="button" className="empresa-conductors__button empresa-conductors__button--secondary"
-                                        onClick={() => handleEditNote(s.conductor_id, s.mensaje_conductor)}
-                                        disabled={actionLoading === s.conductor_id}>
-                                        <FiEdit2 aria-hidden="true" /> Editar nota
+                                    <button type="button" className="empresa-conductors__icon-button" aria-label="Consultar archivos"
+                                        onClick={() => openDialog(s, 'archivos')}>
+                                        <FiFileText aria-hidden="true" />
                                     </button>
-                                )}
-                                {s.esta_vinculado && s.estado_operativo !== 'aprobado' && !s.es_solicitud_pendiente && (
-                                    <div className="empresa-conductors__decisions">
-                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--danger"
-                                            disabled={actionLoading === s.conductor_id}
-                                            onClick={() => handleAction(s.conductor_id, 'rechazar_documentos')}>
-                                            <FiX aria-hidden="true" /> Solicitar corrección
+                                </div>
+                                <div className="empresa-conductors__action-group empresa-conductors__action-group--decisions">
+                                    {s.esta_vinculado && (
+                                        <button type="button" className="empresa-conductors__icon-button" aria-label="Editar datos"
+                                            onClick={() => openDialog(s, 'editar')}>
+                                            <FiEdit2 aria-hidden="true" />
                                         </button>
-                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--primary"
-                                            disabled={!s.perfil_completo || actionLoading === s.conductor_id}
-                                            onClick={() => handleAction(s.conductor_id, 'aprobar_documentos')}>
-                                            <FiCheck aria-hidden="true" /> Aprobar documentos
-                                        </button>
-                                    </div>
-                                )}
-                                {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
-                                    <div className="empresa-conductors__decisions">
-                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--danger"
-                                            onClick={() => handleAction(s.conductor_id, 'rechazar')}
+                                    )}
+                                    {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
+                                        <button type="button" className="empresa-conductors__icon-button" aria-label="Editar nota"
+                                            onClick={() => handleEditNote(s.conductor_id, s.mensaje_conductor)}
                                             disabled={actionLoading === s.conductor_id}>
-                                            <FiX aria-hidden="true" /> Rechazar
+                                            <FiMessageSquare aria-hidden="true" />
                                         </button>
-                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--primary"
-                                            onClick={() => handleAction(s.conductor_id, 'aprobar')}
-                                            disabled={!s.perfil_completo || actionLoading === s.conductor_id}>
-                                            {actionLoading === s.conductor_id
-                                                ? <><FiRefreshCw className="v-spin" aria-hidden="true" /> Procesando...</>
-                                                : <><FiCheck aria-hidden="true" /> Aprobar</>}
-                                        </button>
-                                    </div>
-                                )}
+                                    )}
+                                    {s.esta_vinculado && s.estado_operativo !== 'aprobado' && !s.es_solicitud_pendiente && (
+                                        <>
+                                            <button type="button" className="empresa-conductors__icon-button empresa-conductors__icon-button--danger" aria-label="Solicitar corrección"
+                                                disabled={actionLoading === s.conductor_id}
+                                                onClick={() => handleAction(s.conductor_id, 'rechazar_documentos')}>
+                                                <FiRotateCcw aria-hidden="true" />
+                                            </button>
+                                            <button type="button" className="empresa-conductors__icon-button empresa-conductors__icon-button--primary"
+                                                aria-label="Aprobar documentos"
+                                                disabled={!s.perfil_completo || actionLoading === s.conductor_id}
+                                                onClick={() => handleAction(s.conductor_id, 'aprobar_documentos')}>
+                                                {actionLoading === s.conductor_id
+                                                    ? <FiRefreshCw className="v-spin" aria-hidden="true" />
+                                                    : <FiCheck aria-hidden="true" />}
+                                            </button>
+                                        </>
+                                    )}
+                                    {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
+                                        <>
+                                            <button type="button" className="empresa-conductors__icon-button empresa-conductors__icon-button--danger" aria-label="Rechazar solicitud"
+                                                disabled={actionLoading === s.conductor_id}
+                                                onClick={() => handleAction(s.conductor_id, 'rechazar')}>
+                                                <FiX aria-hidden="true" />
+                                            </button>
+                                            <button type="button" className="empresa-conductors__icon-button empresa-conductors__icon-button--primary"
+                                                aria-label="Aprobar solicitud"
+                                                disabled={!s.perfil_completo || actionLoading === s.conductor_id}
+                                                onClick={() => handleAction(s.conductor_id, 'aprobar')}>
+                                                {actionLoading === s.conductor_id
+                                                    ? <FiRefreshCw className="v-spin" aria-hidden="true" />
+                                                    : <FiCheck aria-hidden="true" />}
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     ))}
                 </div>
             )}
+            <EmpresaConductorDialog
+                selection={dialog}
+                onClose={() => setDialog(null)}
+                onModeChange={mode => setDialog(current => current && { ...current, mode })}
+                draft={draft}
+                setDraft={setDraft}
+                onSave={saveDriverData}
+                saving={dialog !== null && actionLoading === dialog.conductor.conductor_id}
+            />
         </div>
     );
 };
