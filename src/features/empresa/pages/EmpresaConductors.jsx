@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { FiCheck, FiX, FiUsers, FiClock, FiMail, FiRefreshCw } from 'react-icons/fi';
+import { FiCheck, FiX, FiUsers, FiClock, FiMail, FiRefreshCw, FiEdit2, FiChevronDown, FiFileText, FiUser } from 'react-icons/fi';
+import './EmpresaConductors.css';
 import { useAuth } from '../../auth/context/AuthContext';
 import { actualizarDatosConductor, getSolicitudesVinculacion, gestionarSolicitud } from '../services/empresaService';
 import PageHeader from '../../shared/components/PageHeader';
@@ -111,7 +112,7 @@ const EmpresaConductors = () => {
     }));
 
     return (
-        <div className="v-dashboard">
+        <div className="v-dashboard empresa-conductors">
             <PageHeader
                 title="Conductores"
                 subtitle="Gestión de solicitudes de vinculación"
@@ -131,10 +132,10 @@ const EmpresaConductors = () => {
             ) : filtered.length === 0 ? (
                 <EmptyState icon={<FiUsers />} title="Sin solicitudes" description="No hay solicitudes con este filtro." />
             ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+                <div className="empresa-conductors__grid">
                     {filtered.map(s => (
-                        <div key={s.id} className="glass-card v-section" style={{ padding: '20px' }}>
-                            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: 12 }}>
+                        <div key={s.id} className="glass-card v-section empresa-conductors__card">
+                            <div className="empresa-conductors__header">
                                 <ProfileAvatar
                                     src={s.conductor_foto || s.foto_perfil}
                                     name={`${s.conductor_nombre || s.nombre || '?'} ${s.conductor_apellido || s.apellido || ''}`}
@@ -142,19 +143,22 @@ const EmpresaConductors = () => {
                                     borderRadius={14}
                                     bgColor="#ff9800"
                                 />
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{ fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                <div className="empresa-conductors__identity">
+                                    <div className="empresa-conductors__name" title={`${s.conductor_nombre || s.nombre} ${s.conductor_apellido || s.apellido || ''}`}>
                                         {s.conductor_nombre || s.nombre} {s.conductor_apellido || s.apellido || ''}
                                     </div>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                                        <FiMail size={12} /> {s.conductor_email || s.email || '—'}
+                                    <div className="empresa-conductors__email" title={s.conductor_email || s.email || '—'}>
+                                        <FiMail size={14} aria-hidden="true" />
+                                        <span>{s.conductor_email || s.email || '—'}</span>
                                     </div>
                                 </div>
-                                <StatusBadge status={s.estado} />
+                                <div className="empresa-conductors__status" data-status={s.estado}>
+                                    <StatusBadge status={s.estado} style={{ background: 'var(--status-bg)', color: 'var(--status-color)' }} />
+                                </div>
                             </div>
 
                             {s.esta_vinculado && (editing === s.conductor_id ? (
-                                <form onSubmit={(event) => saveDriverData(event, s)} style={{ margin: '12px 0' }}>
+                                <form onSubmit={(event) => saveDriverData(event, s)} className="empresa-conductors__form">
                                     <p>Los cambios requieren una nueva revisión del perfil.</p>
                                     <div style={{ display: 'grid', gap: 10 }}>
                                         {EDITABLE_FIELDS.map(([field, label, type = 'text']) => (
@@ -171,29 +175,26 @@ const EmpresaConductors = () => {
                                             </label>
                                         ))}
                                     </div>
-                                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                                        <button type="button" className="v-btn v-btn--outline" onClick={() => setEditing(null)}>Cancelar</button>
-                                        <button type="submit" className="v-btn v-btn--success" disabled={actionLoading === s.conductor_id}>Guardar datos</button>
+                                    <div className="empresa-conductors__actions">
+                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--secondary" onClick={() => setEditing(null)}>Cancelar</button>
+                                        <button type="submit" className="empresa-conductors__button empresa-conductors__button--primary" disabled={actionLoading === s.conductor_id}>
+                                            <FiCheck aria-hidden="true" /> Guardar datos
+                                        </button>
                                     </div>
                                 </form>
-                            ) : (
-                                <button className="v-btn v-btn--outline" onClick={() => {
-                                    setDraft({ ...s.campos_editables });
-                                    setEditing(s.conductor_id);
-                                }}>Editar datos</button>
-                            ))}
+                            ) : null)}
 
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                            <div className="empresa-conductors__meta">
                                 Solicitado: {s.fecha_solicitud ? new Date(s.fecha_solicitud).toLocaleDateString() : '—'}
                             </div>
 
                             {!!(notesByConductor[s.conductor_id] || s.mensaje_conductor) && (
-                                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
+                                <div className="empresa-conductors__meta">
                                     <strong>Observación:</strong> {notesByConductor[s.conductor_id] || s.mensaje_conductor}
                                 </div>
                             )}
 
-                            <div style={{ fontSize: '0.85rem', margin: '12px 0', color: 'var(--text-secondary)' }}>
+                            <div className="empresa-conductors__verification">
                                 <strong>Verificación de documentos</strong>
                                 <div>{{
                                     incompleto: 'Datos o documentos incompletos',
@@ -206,9 +207,9 @@ const EmpresaConductors = () => {
                                 {s.vencidos.length > 0 && <div><strong>Vencidos:</strong> {s.vencidos.join(', ')}</div>}
                                 {s.motivo_rechazo && s.estado_operativo !== 'aprobado' && <div><strong>Motivo:</strong> {s.motivo_rechazo}</div>}
                                 {s.datos.length > 0 && (
-                                    <details style={{ marginTop: 8 }}>
-                                        <summary>Consultar datos del conductor</summary>
-                                        <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                                    <details className="empresa-conductors__details">
+                                        <summary><FiUser aria-hidden="true" /> Consultar datos del conductor <FiChevronDown className="empresa-conductors__chevron" aria-hidden="true" /></summary>
+                                        <dl className="empresa-conductors__data">
                                             {s.datos.map(([label, value]) => (
                                                 <React.Fragment key={label}>
                                                     <dt>{label}</dt><dd style={{ margin: 0 }}>{value}</dd>
@@ -218,9 +219,9 @@ const EmpresaConductors = () => {
                                     </details>
                                 )}
                                 {s.documentos.length > 0 && (
-                                    <details style={{ marginTop: 8 }}>
-                                        <summary>Consultar archivos</summary>
-                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                                    <details className="empresa-conductors__details">
+                                        <summary><FiFileText aria-hidden="true" /> Consultar archivos <FiChevronDown className="empresa-conductors__chevron" aria-hidden="true" /></summary>
+                                        <div className="empresa-conductors__files">
                                             {s.documentos.map(([label, url]) => (
                                                 <a key={label} href={getR2ImageUrl(url)} target="_blank" rel="noreferrer">{label}</a>
                                             ))}
@@ -229,49 +230,61 @@ const EmpresaConductors = () => {
                                 )}
                             </div>
 
-                            {s.esta_vinculado && s.estado_operativo !== 'aprobado' && !s.es_solicitud_pendiente && (
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                                    <button className="v-btn v-btn--outline v-btn--danger"
-                                        disabled={actionLoading === s.conductor_id}
-                                        onClick={() => handleAction(s.conductor_id, 'rechazar_documentos')}>
-                                        <FiX size={14} /> Solicitar corrección
-                                    </button>
-                                    <button className="v-btn v-btn--success"
-                                        disabled={!s.perfil_completo || actionLoading === s.conductor_id}
-                                        onClick={() => handleAction(s.conductor_id, 'aprobar_documentos')}>
-                                        <FiCheck size={14} /> Aprobar documentos
-                                    </button>
-                                </div>
+                            {!s.perfil_completo && (
+                                (s.esta_vinculado && s.estado_operativo !== 'aprobado' && !s.es_solicitud_pendiente) ||
+                                (s.estado === 'pendiente' && s.es_solicitud_pendiente)
+                            ) && (
+                                <p className="empresa-conductors__hint">Completa los datos y documentos antes de aprobar.</p>
                             )}
 
-                            {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
-                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: 4 }}>
-                                    <button
-                                        className="v-btn v-btn--outline"
+                            <div className="empresa-conductors__actions">
+                                {s.esta_vinculado && editing !== s.conductor_id && (
+                                    <button type="button" className="empresa-conductors__button empresa-conductors__button--secondary"
+                                        onClick={() => {
+                                            setDraft({ ...s.campos_editables });
+                                            setEditing(s.conductor_id);
+                                        }}>
+                                        <FiEdit2 aria-hidden="true" /> Editar datos
+                                    </button>
+                                )}
+                                {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
+                                    <button type="button" className="empresa-conductors__button empresa-conductors__button--secondary"
                                         onClick={() => handleEditNote(s.conductor_id, s.mensaje_conductor)}
-                                        disabled={actionLoading === s.conductor_id}
-                                        style={{ fontSize: '0.8rem', padding: '6px 14px' }}
-                                    >
-                                        Editar nota
+                                        disabled={actionLoading === s.conductor_id}>
+                                        <FiEdit2 aria-hidden="true" /> Editar nota
                                     </button>
-                                    <button
-                                        className="v-btn v-btn--outline v-btn--danger"
-                                        onClick={() => handleAction(s.conductor_id, 'rechazar')}
-                                        disabled={actionLoading === s.conductor_id}
-                                        style={{ fontSize: '0.8rem', padding: '6px 14px' }}
-                                    >
-                                        <FiX size={14} /> Rechazar
-                                    </button>
-                                    <button
-                                        className="v-btn v-btn--success"
-                                        onClick={() => handleAction(s.conductor_id, 'aprobar')}
-                                        disabled={!s.perfil_completo || actionLoading === s.conductor_id}
-                                        style={{ fontSize: '0.8rem', padding: '6px 14px' }}
-                                    >
-                                        {actionLoading === s.conductor_id ? <><FiRefreshCw size={14} className="v-spin" /> Procesando...</> : <><FiCheck size={14} /> Aprobar</>}
-                                    </button>
-                                </div>
-                            )}
+                                )}
+                                {s.esta_vinculado && s.estado_operativo !== 'aprobado' && !s.es_solicitud_pendiente && (
+                                    <div className="empresa-conductors__decisions">
+                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--danger"
+                                            disabled={actionLoading === s.conductor_id}
+                                            onClick={() => handleAction(s.conductor_id, 'rechazar_documentos')}>
+                                            <FiX aria-hidden="true" /> Solicitar corrección
+                                        </button>
+                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--primary"
+                                            disabled={!s.perfil_completo || actionLoading === s.conductor_id}
+                                            onClick={() => handleAction(s.conductor_id, 'aprobar_documentos')}>
+                                            <FiCheck aria-hidden="true" /> Aprobar documentos
+                                        </button>
+                                    </div>
+                                )}
+                                {s.estado === 'pendiente' && s.es_solicitud_pendiente && (
+                                    <div className="empresa-conductors__decisions">
+                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--danger"
+                                            onClick={() => handleAction(s.conductor_id, 'rechazar')}
+                                            disabled={actionLoading === s.conductor_id}>
+                                            <FiX aria-hidden="true" /> Rechazar
+                                        </button>
+                                        <button type="button" className="empresa-conductors__button empresa-conductors__button--primary"
+                                            onClick={() => handleAction(s.conductor_id, 'aprobar')}
+                                            disabled={!s.perfil_completo || actionLoading === s.conductor_id}>
+                                            {actionLoading === s.conductor_id
+                                                ? <><FiRefreshCw className="v-spin" aria-hidden="true" /> Procesando...</>
+                                                : <><FiCheck aria-hidden="true" /> Aprobar</>}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     ))}
                 </div>

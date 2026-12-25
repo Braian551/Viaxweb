@@ -1,0 +1,336 @@
+.empresa-conductors__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+}
+
+.empresa-conductors__card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 20px;
+    background: var(--bg-alt);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+.empresa-conductors__header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.empresa-conductors__identity,
+.empresa-conductors__email span {
+    min-width: 0;
+}
+
+.empresa-conductors__name,
+.empresa-conductors__email span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.empresa-conductors__name {
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.empresa-conductors__email,
+.empresa-conductors__meta {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.empresa-conductors__email {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.empresa-conductors__email svg,
+.empresa-conductors__button svg,
+.empresa-conductors__details summary svg {
+    flex-shrink: 0;
+}
+
+.empresa-conductors__status {
+    --status-bg: #eef2f6;
+    --status-color: #475569;
+    justify-self: start;
+}
+
+.empresa-conductors__status[data-status='pendiente'] {
+    --status-bg: #fff1d6;
+    --status-color: #854d0e;
+}
+
+.empresa-conductors__status[data-status='aprobada'] {
+    --status-bg: #e2f4e8;
+    --status-color: #21653b;
+}
+
+.empresa-conductors__status[data-status='rechazada'] {
+    --status-bg: #fee9e7;
+    --status-color: #9b231d;
+}
+
+.empresa-conductors__verification {
+    display: grid;
+    gap: 4px;
+    margin: 14px 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.empresa-conductors__verification > strong {
+    color: var(--text);
+    font-size: 0.95rem;
+}
+
+.empresa-conductors__details {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.empresa-conductors__details:first-of-type {
+    margin-top: 8px;
+}
+
+.empresa-conductors__details summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.empresa-conductors__details summary::-webkit-details-marker {
+    display: none;
+}
+
+.empresa-conductors__details summary:hover {
+    background: var(--primary-bg);
+    border-radius: var(--radius-sm);
+}
+
+.empresa-conductors__details summary > svg:first-child {
+    color: var(--primary-dark);
+}
+
+.empresa-conductors__chevron {
+    margin-left: auto;
+    transition: transform 0.18s ease;
+}
+
+.empresa-conductors__details[open] .empresa-conductors__chevron {
+    transform: rotate(180deg);
+}
+
+.empresa-conductors__data {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 12px;
+    border-top: 1px solid var(--border-strong);
+}
+
+.empresa-conductors__data dd {
+    color: var(--text);
+}
+
+.empresa-conductors__files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--border-strong);
+}
+
+.empresa-conductors__files a {
+    color: var(--primary-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.empresa-conductors__hint {
+    margin-bottom: 10px;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.empresa-conductors__actions,
+.empresa-conductors__decisions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.empresa-conductors__actions {
+    align-items: center;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-strong);
+}
+
+.empresa-conductors__actions:empty {
+    display: none;
+}
+
+.empresa-conductors__decisions {
+    margin-left: auto;
+}
+
+.empresa-conductors__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 13px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.empresa-conductors__button--primary {
+    background: var(--primary-dark);
+    color: #fff;
+}
+
+.empresa-conductors__button--primary:hover:not(:disabled) {
+    background: #1565c0;
+}
+
+.empresa-conductors__button--secondary {
+    background: var(--bg-alt);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.empresa-conductors__button--secondary:hover:not(:disabled) {
+    background: var(--primary-bg);
+    border-color: var(--primary-dark);
+}
+
+.empresa-conductors__button--danger {
+    background: var(--bg-alt);
+    border-color: #e8b4af;
+    color: #a32921;
+}
+
+.empresa-conductors__button--danger:hover:not(:disabled) {
+    background: #fff0ee;
+}
+
+.empresa-conductors__button:disabled {
+    background: var(--bg);
+    border-color: var(--border-strong);
+    color: var(--text-secondary);
+    cursor: not-allowed;
+}
+
+.empresa-conductors__button:focus-visible,
+.empresa-conductors__details summary:focus-visible,
+.empresa-conductors__files a:focus-visible {
+    outline: 2px solid var(--primary-dark);
+    outline-offset: 3px;
+}
+
+.empresa-conductors__form {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.empresa-conductors__form p {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+:root[data-theme='dark'] .empresa-conductors__status[data-status='pendiente'] {
+    --status-bg: #493518;
+    --status-color: #ffd58a;
+}
+
+:root[data-theme='dark'] .empresa-conductors__status[data-status='aprobada'] {
+    --status-bg: #183b2b;
+    --status-color: #99dfb0;
+}
+
+:root[data-theme='dark'] .empresa-conductors__status[data-status='rechazada'] {
+    --status-bg: #492525;
+    --status-color: #ffb4ae;
+}
+
+:root[data-theme='dark'] .empresa-conductors__button--danger:not(:disabled) {
+    border-color: #75413e;
+    color: #ffb4ae;
+}
+
+:root[data-theme='dark'] .empresa-conductors__button--danger:hover:not(:disabled) {
+    background: #492525;
+}
+
+:root[data-theme='dark'] .empresa-conductors__details summary > svg:first-child,
+:root[data-theme='dark'] .empresa-conductors__files a {
+    color: var(--primary-light);
+}
+
+@container (max-width: 390px) {
+    .empresa-conductors__header {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px 10px;
+    }
+
+    .empresa-conductors__header > .v-avatar {
+        grid-row: span 2;
+    }
+
+    .empresa-conductors__status {
+        grid-column: 2;
+    }
+
+    .empresa-conductors__decisions {
+        margin-left: 0;
+    }
+}
+
+@container (max-width: 300px) {
+    .empresa-conductors__decisions {
+        width: 100%;
+    }
+
+    .empresa-conductors__decisions .empresa-conductors__button {
+        flex: 1 1 auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .empresa-conductors__button,
+    .empresa-conductors__chevron {
+        transition: none;
+    }
+}
