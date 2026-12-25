@@ -2,6 +2,11 @@ import { API_BASE_URL } from '../../../config/env';
 import { requestJson } from '../../../config/httpClient';
 import { getDriverVerificationStatus } from '../utils/driverVerificationStatus.js';
 
+export const getConductorDocumentUrl = (conductorId, tipo) => {
+    const params = new URLSearchParams({ conductor_id: String(conductorId), tipo });
+    return `${API_BASE_URL}/company/conductor_documento.php?${params}`;
+};
+
 export const getEmpresaProfile = async (empresaId) => {
     return await requestJson(`${API_BASE_URL}/empresa/profile.php?empresa_id=${empresaId}`, { headers: { Accept: 'application/json' } }, 'Error de conexión');
 };
@@ -138,11 +143,11 @@ export const getSolicitudesVinculacion = async (empresaId, { page = 1, perPage =
                     ['Tarjeta de propiedad', item?.tarjeta_propiedad_numero],
                 ].filter(([, value]) => value !== null && value !== undefined && value !== ''),
                 documentos: [
-                    ['Licencia', item?.licencia_foto_url],
-                    ['Vehículo', item?.vehiculo_foto_url],
-                    ['SOAT', item?.soat_foto_url],
-                    ['Tecnomecánica', item?.tecnomecanica_foto_url],
-                    ['Tarjeta de propiedad', item?.tarjeta_propiedad_foto_url],
+                    ['Licencia', item?.licencia_foto_url, 'licencia'],
+                    ['Vehículo', item?.vehiculo_foto_url, 'vehiculo'],
+                    ['SOAT', item?.soat_foto_url, 'soat'],
+                    ['Tecnomecánica', item?.tecnomecanica_foto_url, 'tecnomecanica'],
+                    ['Tarjeta de propiedad', item?.tarjeta_propiedad_foto_url, 'tarjeta_propiedad'],
                 ].filter(([, url]) => Boolean(url)),
                 es_solicitud_pendiente: pendingRequest,
                 fecha_solicitud: item?.fecha_solicitud || item?.usuario_creado_en,

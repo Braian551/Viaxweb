@@ -228,7 +228,8 @@
 .empresa-conductors__icon-button:focus-visible,
 .empresa-conductors__text-button:focus-visible,
 .empresa-conductors__dialog-tabs button:focus-visible,
-.empresa-conductors__dialog-files a:focus-visible {
+.empresa-conductors__file-list button:focus-visible,
+.empresa-conductors__preview-actions a:focus-visible {
     outline: 2px solid var(--primary-dark);
     outline-offset: 3px;
 }
@@ -346,46 +347,6 @@
 .empresa-conductors__dialog-data dd {
     margin: 3px 0 0;
     font-weight: 600;
-}
-
-.empresa-conductors__dialog-files {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.empresa-conductors__dialog-files a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.empresa-conductors__dialog-files a:hover {
-    background: var(--primary-bg);
-}
-
-.empresa-conductors__dialog-files a svg:last-of-type {
-    margin-left: auto;
-    color: var(--text-secondary);
-}
-
-.empresa-conductors__sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 .empresa-conductors__edit-form,
@@ -508,5 +469,134 @@
 @media (prefers-reduced-motion: reduce) {
     .empresa-conductors__icon-button {
         transition: none;
+    }
+}
+
+.empresa-conductors__dialog--files {
+    width: min(980px, calc(100% - 32px));
+}
+
+.empresa-conductors__viewer {
+    display: grid;
+    grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.empresa-conductors__file-list {
+    display: grid;
+    gap: 6px;
+}
+
+.empresa-conductors__file-list button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 8px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-alt);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.empresa-conductors__file-list button[aria-pressed='true'] {
+    background: var(--primary-bg);
+    border-color: var(--primary-dark);
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+.empresa-conductors__file-list svg {
+    flex-shrink: 0;
+}
+
+.empresa-conductors__preview {
+    min-width: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.empresa-conductors__preview-header,
+.empresa-conductors__preview-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.empresa-conductors__preview-header {
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-strong);
+}
+
+.empresa-conductors__preview-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xs);
+    color: var(--text);
+}
+
+.empresa-conductors__preview-actions a:hover,
+.empresa-conductors__file-list button:hover {
+    background: var(--primary-bg);
+}
+
+.empresa-conductors__preview-content {
+    display: grid;
+    place-items: center;
+    height: clamp(300px, 54vh, 620px);
+    background: var(--bg);
+}
+
+.empresa-conductors__preview-content img,
+.empresa-conductors__preview-content iframe {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+}
+
+.empresa-conductors__preview-content img {
+    object-fit: contain;
+}
+
+.empresa-conductors__preview-message {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 16px;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+:root[data-theme='dark'] .empresa-conductors__file-list button[aria-pressed='true'] {
+    color: var(--primary-light);
+    border-color: var(--primary-light);
+}
+
+@media (max-width: 650px) {
+    .empresa-conductors__viewer {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .empresa-conductors__file-list {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .empresa-conductors__preview-content {
+        height: clamp(220px, 42vh, 420px);
     }
 }

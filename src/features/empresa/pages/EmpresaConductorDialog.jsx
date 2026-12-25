@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { FiCheck, FiExternalLink, FiFileText, FiUser, FiX } from 'react-icons/fi';
-import { getR2ImageUrl } from '../../../utils/r2Images';
+import { FiCheck, FiFileText, FiUser, FiX } from 'react-icons/fi';
+import EmpresaConductorFiles from './EmpresaConductorFiles';
 
 const EDITABLE_FIELDS = [
     ['licencia_conduccion', 'Número de licencia'],
@@ -40,7 +40,7 @@ const EmpresaConductorDialog = ({ selection, onClose, onModeChange, draft, setDr
     };
 
     return (
-        <dialog ref={dialogRef} className="empresa-conductors__dialog"
+        <dialog ref={dialogRef} className={`empresa-conductors__dialog${mode === 'archivos' ? ' empresa-conductors__dialog--files' : ''}`}
             aria-labelledby="empresa-conductor-dialog-title"
             onCancel={event => { event.preventDefault(); close(); }}
             onClick={event => { if (event.target === event.currentTarget) close(); }}>
@@ -78,20 +78,9 @@ const EmpresaConductorDialog = ({ selection, onClose, onModeChange, draft, setDr
                                 ))}
                             </dl>
                         ) : <p className="empresa-conductors__dialog-empty">No hay datos disponibles para consultar.</p>)}
-                        {mode === 'archivos' && (conductor.documentos.length ? (
-                            <ul className="empresa-conductors__dialog-files">
-                                {conductor.documentos.map(([label, url]) => (
-                                    <li key={label}>
-                                        <a href={getR2ImageUrl(url)} target="_blank" rel="noopener noreferrer">
-                                            <FiFileText aria-hidden="true" />
-                                            <span>{label}</span>
-                                            <FiExternalLink aria-hidden="true" />
-                                            <span className="empresa-conductors__sr-only">Abrir en otra pestaña</span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : <p className="empresa-conductors__dialog-empty">No hay archivos disponibles para consultar.</p>)}
+                        {mode === 'archivos' && (
+                            <EmpresaConductorFiles key={conductor.conductor_id} conductor={conductor} />
+                        )}
                         {mode === 'editar' && (
                             <form className="empresa-conductors__edit-form" onSubmit={event => onSave(event, conductor)}>
                                 <p>Los cambios requieren una nueva revisión del perfil.</p>
