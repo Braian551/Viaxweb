@@ -167,10 +167,10 @@ const AdminConductors = () => {
                             <div style={{ borderTop: '1px solid var(--border, rgba(0,0,0,0.05))', borderBottom: '1px solid var(--border, rgba(0,0,0,0.05))', padding: '12px 0' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                                     <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Completitud de Docs</span>
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: c.porcentaje_completitud === 100 ? '#4caf50' : 'var(--primary)' }}>{c.porcentaje_completitud}%</span>
+                                    <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: c.perfil_completo ? '#4caf50' : 'var(--primary)' }}>{c.porcentaje_completitud}%</span>
                                 </div>
                                 <div style={{ width: '100%', height: '6px', background: 'var(--bg)', borderRadius: '3px', overflow: 'hidden' }}>
-                                    <div style={{ width: `${c.porcentaje_completitud}%`, height: '100%', background: c.porcentaje_completitud === 100 ? '#4caf50' : 'var(--primary)', transition: 'width 0.3s' }}></div>
+                                    <div style={{ width: `${c.porcentaje_completitud}%`, height: '100%', background: c.perfil_completo ? '#4caf50' : 'var(--primary)', transition: 'width 0.3s' }}></div>
                                 </div>
                                 {c.documentos_pendientes?.length > 0 && (
                                     <div style={{ fontSize: '0.75rem', color: '#ff9800', marginTop: '8px' }}>
@@ -184,7 +184,7 @@ const AdminConductors = () => {
 
                                 <div style={{ display: 'flex', gap: '8px' }}>
                                     {/* Actions */}
-                                    {(c.estado_verificacion === 'en_revision' || c.estado_verificacion === 'pendiente') && c.porcentaje_completitud > 50 && (
+                                    {(c.estado_verificacion === 'en_revision' || c.estado_verificacion === 'pendiente') && (
                                         <>
                                             <button
                                                 onClick={() => setSelectedConductor(c.usuario_id)}
@@ -195,9 +195,9 @@ const AdminConductors = () => {
                                             </button>
                                             <button
                                                 onClick={() => handleApprove(c.usuario_id)}
-                                                disabled={actionLoading === c.usuario_id || c.porcentaje_completitud < 100}
-                                                style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: c.porcentaje_completitud === 100 ? '#4caf50' : 'var(--bg)', color: c.porcentaje_completitud === 100 ? 'white' : 'var(--text-secondary)', fontWeight: '600', fontSize: '0.8rem', cursor: c.porcentaje_completitud === 100 ? 'pointer' : 'not-allowed' }}
-                                                title={c.porcentaje_completitud < 100 ? 'Demasiados documentos faltantes' : 'Aprobar'}
+                                                disabled={actionLoading === c.usuario_id || !c.perfil_completo}
+                                                style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: c.perfil_completo ? '#4caf50' : 'var(--bg)', color: c.perfil_completo ? 'white' : 'var(--text-secondary)', fontWeight: '600', fontSize: '0.8rem', cursor: c.perfil_completo ? 'pointer' : 'not-allowed' }}
+                                                title={!c.perfil_completo ? 'Completa los datos y actualiza los documentos vencidos' : 'Aprobar'}
                                             >
                                                 {actionLoading === c.usuario_id ? 'Procesando...' : 'Aprobar'}
                                             </button>

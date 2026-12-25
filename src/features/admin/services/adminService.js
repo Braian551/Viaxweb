@@ -193,6 +193,7 @@ export const getConductorsDocuments = async (adminId, { page = 1, perPage = 20, 
         {
             method: 'GET',
             headers: { Accept: 'application/json' },
+            sessionRequired: true,
         },
         'Fallo al conectar con el servidor'
     );
@@ -202,16 +203,13 @@ export const getConductorsDocuments = async (adminId, { page = 1, perPage = 20, 
  * Aprueba a un conductor
  */
 export const approveConductor = async (adminId, conductorId) => {
-    const params = new URLSearchParams({
-        admin_id: adminId,
-        conductor_id: conductorId
-    });
-
     return await requestJson(
-        `${API_BASE_URL}/admin/aprobar_conductor.php?${params.toString()}`,
+        `${API_BASE_URL}/admin/aprobar_conductor.php`,
         {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ admin_id: adminId, conductor_id: conductorId }),
+            sessionRequired: true,
         },
         'Fallo al conectar con el servidor'
     );
@@ -229,8 +227,9 @@ export const rejectConductor = async (adminId, conductorId, motivoRechazo) => {
             body: JSON.stringify({
                 admin_id: adminId,
                 conductor_id: conductorId,
-                motivo_rechazo: motivoRechazo
-            })
+                motivo: motivoRechazo
+            }),
+            sessionRequired: true
         },
         'Fallo al conectar con el servidor'
     );

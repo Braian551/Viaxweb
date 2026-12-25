@@ -102,18 +102,53 @@ export const getSolicitudesVinculacion = async (empresaId, { page = 1, perPage =
 
         const conductores = data?.data?.conductores || [];
         const solicitudes = conductores.map((item) => {
+            // La vinculación histórica y la verificación actual son estados distintos.
+            const verification = item?.estado_operativo || 'pendiente';
             const estado = item?.es_solicitud_pendiente
                 ? 'pendiente'
-                : item?.estado_solicitud === 'rechazada' || item?.estado_verificacion === 'rechazado'
+                : verification === 'rechazado' || (!item?.esta_vinculado && item?.estado_solicitud === 'rechazada')
                     ? 'rechazada'
-                    : item?.esta_vinculado || item?.estado_solicitud === 'aprobada' || item?.estado_verificacion === 'aprobado'
-                        ? 'aprobada'
-                        : 'pendiente';
+                    : verification === 'aprobado' ? 'aprobada' : 'pendiente';
 
             return {
                 id: item?.solicitud_id || item?.usuario_id,
                 conductor_id: item?.usuario_id,
                 estado,
+                estado_operativo: verification,
+                motivo_rechazo: item?.razon_rechazo || '',
+                campos_editables: Object.fromEntries([
+                    'licencia_conduccion', 'licencia_expedicion', 'licencia_vencimiento', 'licencia_categoria',
+                    'vehiculo_tipo', 'vehiculo_marca', 'vehiculo_modelo', 'vehiculo_anio', 'vehiculo_color',
+                    'vehiculo_placa', 'soat_numero', 'soat_vencimiento', 'tecnomecanica_numero',
+                    'tecnomecanica_vencimiento', 'tarjeta_propiedad_numero',
+                ].map((field) => [field, item?.[field] ?? ''])),
+                esta_vinculado: Boolean(item?.esta_vinculado),
+                perfil_completo: item?.perfil_completo === true,
+                faltantes: item?.faltantes_verificacion || [],
+                vencidos: item?.vencidos_verificacion || [],
+                datos: [
+                    ['Licencia', item?.licencia_conduccion],
+                    ['Categoría', item?.licencia_categoria],
+                    ['Vence licencia', item?.licencia_vencimiento],
+                    ['Tipo de vehículo', item?.vehiculo_tipo],
+                    ['Marca', item?.vehiculo_marca],
+                    ['Modelo', item?.vehiculo_modelo],
+                    ['Año', item?.vehiculo_anio],
+                    ['Color', item?.vehiculo_color],
+                    ['Placa', item?.vehiculo_placa],
+                    ['SOAT', item?.soat_numero],
+                    ['Vence SOAT', item?.soat_vencimiento],
+                    ['Tecnomecánica', item?.tecnomecanica_numero],
+                    ['Vence tecnomecánica', item?.tecnomecanica_vencimiento],
+                    ['Tarjeta de propiedad', item?.tarjeta_propiedad_numero],
+                ].filter(([, value]) => value !== null && value !== undefined && value !== ''),
+                documentos: [
+                    ['Licencia', item?.licencia_foto_url],
+                    ['Vehículo', item?.vehiculo_foto_url],
+                    ['SOAT', item?.soat_foto_url],
+                    ['Tecnomecánica', item?.tecnomecanica_foto_url],
+                    ['Tarjeta de propiedad', item?.tarjeta_propiedad_foto_url],
+                ].filter(([, url]) => Boolean(url)),
                 es_solicitud_pendiente: Boolean(item?.es_solicitud_pendiente),
                 fecha_solicitud: item?.fecha_solicitud || item?.usuario_creado_en,
                 conductor_nombre: item?.nombre,
@@ -241,8 +276,27 @@ export const getCitiesByDepartment = async (departmentId) => {
 };
 
 
+export const actualizarDatosConductor = async (empresaId, conductorId, datos) => {
+    return await requestJson(
+        `${API_BASE_URL}/company/conductores_documentos.php`,
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ empresa_id: empresaId, conductor_id: conductorId, accion: 'actualizar_datos', datos }),
+            sessionRequired: true,
+        },
+        'No pudimos guardar los datos del conductor.'
+    );
+};
+
 export const gestionarSolicitud = async (empresaId, solicitudId, accion, motivo = '', procesadoPor = null) => {
-    const mappedAction = accion === 'aprobar' ? 'aprobar_solicitud' : 'rechazar_solicitud';
+    const mappedAction = {
+        aprobar: 'aprobar_solicitud',
+        rechazar: 'rechazar_solicitud',
+        aprobar_documentos: 'aprobar_documentos',
+        rechazar_documentos: 'rechazar_documentos',
+    }[accion];
+    if (!mappedAction) return { success: false, message: 'Acción inválida' };
 
     return await requestJson(
         `${API_BASE_URL}/company/conductores_documentos.php`,
