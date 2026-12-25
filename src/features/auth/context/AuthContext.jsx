@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { loginUser, loginWithGoogleToken, registerUser, requestWebSession, updateGoogleUserPhone } from '../services/authService';
 
 import { SESSION_EXPIRED_EVENT } from '../../../config/httpClient';
+import { clearBrowserPush, syncBrowserPush } from '../../shared/services/browserPushService';
 
 const AuthContext = createContext(null);
 
@@ -18,17 +19,20 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
     const sessionVersion = useRef(0);
+    const currentUser = useRef(user);
+    currentUser.current = user;
 
     useEffect(() => {
         let mounted = true;
         const version = sessionVersion.current;
         const expire = () => {
             sessionVersion.current += 1;
+            void clearBrowserPush(currentUser.current?.id);
             setUser(null);
         };
         window.addEventListener(SESSION_EXPIRED_EVENT, expire);
-        // Remove the profile cached by previous builds without trusting its contents.
-        try { localStorage.removeItem('viax_user'); } catch { /* Storage may be blocked. */ }
+        // Eliminar el perfil guardado por versiones anteriores sin confiar en su contenido.
+        try { localStorage.removeItem('viax_user'); } catch { /* El almacenamiento puede estar bloqueado. */ }
         requestWebSession().then((response) => {
             if (!mounted) return;
             if (sessionVersion.current === version) setUser(response.data?.user ?? null);
@@ -57,9 +61,10 @@ export const AuthProvider = ({ children }) => {
                 lastRenewal = Date.now();
                 setUser(response.data.user);
             } else if (response.status === 401) {
+                void clearBrowserPush(userId);
                 setUser(null);
             } else {
-                // Retry during activity without sending a request on every event.
+                // Reintentar durante la actividad sin enviar una solicitud en cada evento.
                 lastRenewal = Date.now() - 4 * 60 * 1000;
             }
         };
@@ -92,11 +97,13 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         sessionVersion.current += 1;
+        await clearBrowserPush(user?.id);
         const response = await requestWebSession('DELETE');
         if (response.success || response.status === 401) {
             setUser(null);
             return true;
         }
+        void syncBrowserPush(user?.id);
         return false;
     };
 

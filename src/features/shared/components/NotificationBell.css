@@ -43,6 +43,22 @@
     border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
 }
 
+.notif-panel__push {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+    color: var(--text-secondary, #64748b);
+    font-size: 0.78rem;
+}
+
+.notif-panel__push button {
+    border: 0;
+    padding: 4px 0;
+    background: transparent;
+    color: var(--primary, #2196f3);
+    cursor: pointer;
+    font: inherit;
+}
+
 .notif-panel__header h4 {
     margin: 0;
     color: var(--text, #1e293b);

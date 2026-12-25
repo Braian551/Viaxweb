@@ -23,6 +23,10 @@ import {
     markAsRead,
 } from '../services/notificationService';
 import { resolveNotificationRedirectPath, resolveRoleTypeFromUser } from '../utils/notificationRedirect';
+import {
+    browserPushState, clearBrowserPush, enableBrowserPush, refreshBrowserPushPreference,
+    subscribeBrowserPush, syncBrowserPush,
+} from '../services/browserPushService';
 import './NotificationBell.css';
 
 const POLLING_MS = 30000;
@@ -75,6 +79,9 @@ const NotificationBell = ({ buttonClassName }) => {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [undoState, setUndoState] = useState(null);
+    const [pushState, setPushState] = useState(browserPushState);
+    const [pushBusy, setPushBusy] = useState(false);
+    const [pushRevision, setPushRevision] = useState(0);
 
     const pendingSingleDeletesRef = useRef(new Map());
     const pendingDeleteAllRef = useRef(null);
@@ -261,9 +268,68 @@ const NotificationBell = ({ buttonClassName }) => {
     }, [userId]);
 
     useEffect(() => {
+        if (!userId) return undefined;
+        let canceled = false;
+        let unsubscribe = () => {};
+        let retryTimer;
+        const sync = async () => {
+            const ok = await syncBrowserPush(userId);
+            if (!ok && !canceled && browserPushState() === 'enabled') {
+                clearTimeout(retryTimer);
+                retryTimer = setTimeout(sync, 30000);
+            }
+        };
+        subscribeBrowserPush((message) => {
+            if (String(message.data?.usuario_id ?? userId) !== String(userId) ||
+                browserPushState() !== 'enabled') return;
+            const title = message.notification?.title || message.data?.title || 'Nueva notificación';
+            const body = message.notification?.body || message.data?.body || '';
+            showSnackbar(body ? `${title}: ${body}` : title, {
+                type: 'info', action: { label: 'Ver', onClick: () => setIsOpen(true) },
+            });
+            setPushRevision((value) => value + 1);
+            refreshUnreadCount();
+        }).then((stop) => {
+            if (canceled) stop(); else unsubscribe = stop;
+        });
+        void sync();
+        window.addEventListener('online', sync);
+        window.addEventListener('focus', sync);
+        const onStorage = () => {
+            refreshBrowserPushPreference();
+            setPushState(browserPushState());
+            void syncBrowserPush(userId);
+        };
+        window.addEventListener('storage', onStorage);
+        return () => {
+            canceled = true;
+            clearTimeout(retryTimer);
+            unsubscribe();
+            window.removeEventListener('online', sync);
+            window.removeEventListener('focus', sync);
+            window.removeEventListener('storage', onStorage);
+        };
+    }, [userId, showSnackbar]);
+
+    const toggleBrowserPush = async () => {
+        if (!userId || pushBusy) return;
+        setPushBusy(true);
+        try {
+            if (pushState === 'enabled') {
+                await clearBrowserPush(userId, true);
+            } else if (!await enableBrowserPush(userId)) {
+                showSnackbar('No se pudieron activar las notificaciones del navegador.', { type: 'warning' });
+            }
+            setPushState(browserPushState());
+        } finally {
+            setPushBusy(false);
+        }
+    };
+
+    useEffect(() => {
         if (!isOpen) return;
         loadNotifications();
-    }, [isOpen]);
+    }, [isOpen, pushRevision]);
 
     useEffect(() => {
         const onClickOutside = (event) => {
@@ -322,6 +388,17 @@ const NotificationBell = ({ buttonClassName }) => {
                             <FiTrash2 /> Eliminar todas
                         </button>
                     </div>
+                    {pushState !== 'unavailable' && (
+                        <div className="notif-panel__push">
+                            {pushState === 'blocked' ? (
+                                <span>Permite las notificaciones en la configuración del navegador.</span>
+                            ) : (
+                                <button type="button" onClick={toggleBrowserPush} disabled={pushBusy}>
+                                    {pushState === 'enabled' ? 'Desactivar avisos del navegador' : 'Activar avisos del navegador'}
+                                </button>
+                            )}
+                        </div>
+                    )}
 
                     <div className="notif-panel__list">
                         {loadingList && <p className="notif-panel__empty">Cargando...</p>}

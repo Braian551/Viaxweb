@@ -33,3 +33,11 @@ El estado mostrado en los filtros se obtiene de la verificación actual. Una sol
 ## Despliegue web con GitHub Actions
 
 El flujo compila cada cambio en `main`. Para desplegar el sitio web con autorización del usuario, ejecuta el flujo manualmente con la opción `deploy` o incluye `[deploy-web]` en el mensaje del commit publicado. La publicación usa las credenciales SSH configuradas en Actions y solo actualiza el sitio web. El flujo activa un release bajo `/srv/viax/web/current`, comprueba el dominio público y restaura el enlace anterior si la verificación falla.
+
+## Notificaciones push del navegador
+
+La campana de cada panel permite activar o desactivar avisos del navegador. El permiso se solicita al pulsar la opción. Con la sesión activa, el sitio registra el token en el backend y muestra los mensajes recibidos en primer plano. En segundo plano, el navegador recibe las notificaciones mediante el worker de Firebase.
+
+Para habilitarlo se requiere HTTPS, un navegador compatible con Push API y Service Worker, y la configuración pública de la misma aplicación Firebase usada por el backend. Configurar las variables de `.env.example`; en GitHub Actions se leen de las variables del repositorio con esos nombres. `VITE_FIREBASE_VAPID_KEY` es la clave pública de Web Push configurada en Firebase. No incluir claves privadas en variables `VITE_`.
+
+El backend necesita FCM HTTP v1 y su cuenta de servicio. Al cerrar sesión se intenta desregistrar el token y cancelar la suscripción local. Si el permiso está bloqueado, el usuario debe habilitarlo en el navegador.
