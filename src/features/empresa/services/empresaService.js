@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../../../config/env';
 import { requestJson } from '../../../config/httpClient';
+import { getDriverVerificationStatus } from '../utils/driverVerificationStatus.js';
 
 export const getEmpresaProfile = async (empresaId) => {
     return await requestJson(`${API_BASE_URL}/empresa/profile.php?empresa_id=${empresaId}`, { headers: { Accept: 'application/json' } }, 'Error de conexión');
@@ -102,13 +103,7 @@ export const getSolicitudesVinculacion = async (empresaId, { page = 1, perPage =
 
         const conductores = data?.data?.conductores || [];
         const solicitudes = conductores.map((item) => {
-            // La vinculación histórica y la verificación actual son estados distintos.
-            const verification = item?.estado_operativo || 'pendiente';
-            const estado = item?.es_solicitud_pendiente
-                ? 'pendiente'
-                : verification === 'rechazado' || (!item?.esta_vinculado && item?.estado_solicitud === 'rechazada')
-                    ? 'rechazada'
-                    : verification === 'aprobado' ? 'aprobada' : 'pendiente';
+            const { status: estado, verification, pendingRequest } = getDriverVerificationStatus(item);
 
             return {
                 id: item?.solicitud_id || item?.usuario_id,
@@ -149,7 +144,7 @@ export const getSolicitudesVinculacion = async (empresaId, { page = 1, perPage =
                     ['Tecnomecánica', item?.tecnomecanica_foto_url],
                     ['Tarjeta de propiedad', item?.tarjeta_propiedad_foto_url],
                 ].filter(([, url]) => Boolean(url)),
-                es_solicitud_pendiente: Boolean(item?.es_solicitud_pendiente),
+                es_solicitud_pendiente: pendingRequest,
                 fecha_solicitud: item?.fecha_solicitud || item?.usuario_creado_en,
                 conductor_nombre: item?.nombre,
                 conductor_apellido: item?.apellido,

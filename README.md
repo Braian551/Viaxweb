@@ -25,3 +25,9 @@ Para mantener arquitectura limpia y evitar errores de integracion, en este proye
 ## Revisión de conductores
 
 El panel de empresa muestra la vinculación y la verificación del perfil por separado. Para conductores vinculados permite consultar archivos, corregir datos de licencia y vehículo y solicitar correcciones. Al cambiar datos se suspende la disponibilidad hasta una nueva aprobación. Los archivos se actualizan desde el perfil del conductor.
+
+El estado mostrado en los filtros se obtiene de la verificación actual. Una solicitud pendiente conserva ese estado aunque exista una vinculación previa. La vinculación por sí sola no indica aprobación de documentos.
+
+## Despliegue web con GitHub Actions
+
+El flujo compila cada cambio en `main`. Para desplegar el sitio web con autorización del usuario, ejecuta el flujo manualmente con la opción `deploy` o incluye `[deploy-web]` en el mensaje del commit publicado. La publicación usa las credenciales SSH configuradas en Actions y solo actualiza el sitio web.

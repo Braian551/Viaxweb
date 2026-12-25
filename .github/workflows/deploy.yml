@@ -1,10 +1,15 @@
-name: Build Viaxweb
+name: Compilar y desplegar Viaxweb
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Desplegar el sitio web
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,3 +27,60 @@ jobs:
       - run: npm run build
         env:
           VITE_API_URL: /api
+      - name: Guardar sitio compilado para el despliegue
+        if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-web]'))) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: viax-web
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.deploy) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-web]'))) }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: viax-web-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: viax-web
+          path: dist
+      - name: Comprobar el sitio compilado
+        run: test -f dist/index.html
+      - name: Subir sitio a una carpeta temporal
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          source: "dist/*"
+          target: "/tmp/viax-web-${{ github.run_id }}-${{ github.run_attempt }}"
+          strip_components: 1
+      - name: Publicar únicamente el sitio web
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          script: |
+            set -eu
+            stage="/tmp/viax-web-${{ github.run_id }}-${{ github.run_attempt }}"
+            target="/var/www/viax/sitioweb"
+            index="$target/.index-${{ github.run_id }}-${{ github.run_attempt }}.html"
+            trap 'rm -rf "$stage"; rm -f "$index"' EXIT
+            test -f "$stage/index.html"
+            mkdir -p "$target"
+            chmod -R a+rX "$stage"
+            # Copiar los recursos antes de sustituir la página de entrada.
+            for entry in "$stage"/* "$stage"/.[!.]* "$stage"/..?*; do
+              [ -e "$entry" ] || continue
+              [ "$(basename "$entry")" = index.html ] && continue
+              cp -R "$entry" "$target/"
+            done
+            install -m 644 "$stage/index.html" "$index"
+            mv -f "$index" "$target/index.html"
