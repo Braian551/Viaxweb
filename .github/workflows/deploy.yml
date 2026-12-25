@@ -60,7 +60,7 @@ jobs:
           source: "dist/*"
           target: "/tmp/viax-web-${{ github.run_id }}-${{ github.run_attempt }}"
           strip_components: 1
-      - name: Publicar únicamente el sitio web
+      - name: Activar y verificar el release web
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -70,17 +70,55 @@ jobs:
           script: |
             set -eu
             stage="/tmp/viax-web-${{ github.run_id }}-${{ github.run_attempt }}"
-            target="/var/www/viax/sitioweb"
-            index="$target/.index-${{ github.run_id }}-${{ github.run_attempt }}.html"
-            trap 'rm -rf "$stage"; rm -f "$index"' EXIT
+            base="/srv/viax/web"
+            current="$base/current"
+            release="$base/releases/${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}"
+            next="$base/.current-${{ github.run_id }}-${{ github.run_attempt }}"
+            rollback="$base/.rollback-${{ github.run_id }}-${{ github.run_attempt }}"
+            activated=0
+            verified=0
+            previous=""
+            cleanup() {
+              if [ "$activated" = 1 ] && [ "$verified" = 0 ]; then
+                if ln -s "$previous" "$rollback" && mv -Tf "$rollback" "$current"; then
+                  echo "Se restauró el release web anterior."
+                else
+                  echo "No se pudo restaurar el enlace web anterior." >&2
+                fi
+              fi
+              rm -rf "$stage"
+              rm -f "$next" "$rollback"
+            }
+            trap cleanup EXIT
+            test -L "$current"
+            previous=$(readlink -f "$current")
+            case "$previous" in
+              "$base"/releases/*) ;;
+              *) echo "El enlace web no apunta a un release esperado."; exit 1 ;;
+            esac
             test -f "$stage/index.html"
-            mkdir -p "$target"
-            chmod -R a+rX "$stage"
-            # Copiar los recursos antes de sustituir la página de entrada.
-            for entry in "$stage"/* "$stage"/.[!.]* "$stage"/..?*; do
-              [ -e "$entry" ] || continue
-              [ "$(basename "$entry")" = index.html ] && continue
-              cp -R "$entry" "$target/"
+            test -d "$stage/assets"
+            test -f "$stage/sitemap.xml"
+            test -f "$stage/robots.txt"
+            mkdir "$release"
+            cp -R "$stage"/. "$release"/
+            # Mantener disponibles los recursos con hash de las sesiones abiertas.
+            if [ -d "$previous/assets" ]; then
+              cp -R -n "$previous/assets"/. "$release/assets"/
+            fi
+            chmod -R a+rX "$release"
+            expected=$(sha256sum "$release/index.html" | cut -d ' ' -f 1)
+            ln -s "$release" "$next"
+            activated=1
+            mv -Tf "$next" "$current"
+            # Confirmar que el dominio entrega el release recién activado.
+            for attempt in 1 2 3 4 5; do
+              actual=$(curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://viaxcol.online/?viax_release=${{ github.sha }}" | sha256sum | cut -d ' ' -f 1)
+              if [ "$actual" = "$expected" ]; then
+                verified=1
+                echo "Release web verificado en el dominio público."
+                break
+              fi
+              sleep 3
             done
-            install -m 644 "$stage/index.html" "$index"
-            mv -f "$index" "$target/index.html"
+            test "$verified" = 1

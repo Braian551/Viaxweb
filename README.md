@@ -30,4 +30,4 @@ El estado mostrado en los filtros se obtiene de la verificación actual. Una sol
 
 ## Despliegue web con GitHub Actions
 
-El flujo compila cada cambio en `main`. Para desplegar el sitio web con autorización del usuario, ejecuta el flujo manualmente con la opción `deploy` o incluye `[deploy-web]` en el mensaje del commit publicado. La publicación usa las credenciales SSH configuradas en Actions y solo actualiza el sitio web.
+El flujo compila cada cambio en `main`. Para desplegar el sitio web con autorización del usuario, ejecuta el flujo manualmente con la opción `deploy` o incluye `[deploy-web]` en el mensaje del commit publicado. La publicación usa las credenciales SSH configuradas en Actions y solo actualiza el sitio web. El flujo activa un release bajo `/srv/viax/web/current`, comprueba el dominio público y restaura el enlace anterior si la verificación falla.
