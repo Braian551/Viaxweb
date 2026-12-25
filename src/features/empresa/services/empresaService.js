@@ -47,7 +47,7 @@ export const getEmpresaVehicleTypesReport = async (empresaId, periodo = '30d') =
 };
 
 /**
- * Constructs the URL for the professional PDF report
+ * Construye la URL del informe profesional en PDF
  */
 export const getEmpresaReportPdfUrl = (empresaId, periodo = '30d') => {
     return `${API_BASE_URL}/company/reports.php?action=pdf&empresa_id=${empresaId}&periodo=${periodo}`;
@@ -253,7 +253,7 @@ export const getColombianBanks = async () => {
     );
 };
 
-/* ─── Colombia Location API (api-colombia.com) ─── */
+/* ─── API de ubicaciones de Colombia (api-colombia.com) ─── */
 const COLOMBIA_API = 'https://api-colombia.com/api/v1';
 
 export const getDepartments = async () => {
